@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Phát Video Hiện Đại</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #0f172a;       /* Slate 900 */
+            --bg-card: #1e293b;       /* Slate 800 */
+            --bg-input: #0f172a;
+            --accent: #3b82f6;        /* Blue 500 */
+            --accent-hover: #2563eb;  /* Blue 600 */
+            --success: #10b981;       /* Emerald 500 */
+            --danger: #ef4444;        /* Red 500 */
+            --text-main: #f8fafc;     /* Slate 50 */
+            --text-muted: #94a3b8;    /* Slate 400 */
+            --border: #334155;        /* Slate 700 */
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            padding: 20px; 
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.2) inset;
+            width: 100%;
+            max-width: 900px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+
+        h2 { margin: 0; font-weight: 600; font-size: 24px; letter-spacing: -0.5px; }
+
+        .file-upload-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-upload-wrapper input[type="file"] {
+            font-size: 14px;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        /* Giới hạn kích thước video để không tràn màn hình */
+        video { 
+            width: 100%; 
+            /* Chiều cao tối đa bằng 50% chiều cao màn hình, giúp chừa không gian cho các nút bấm */
+            max-height: 50vh; 
+            background: #000; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            /* Đảm bảo video giữ đúng tỉ lệ mà không bị méo */
+            object-fit: contain; 
+            outline: none;
+        }
+
+        .time-display { 
+            font-size: 36px; 
+            font-weight: 700; 
+            color: var(--accent); 
+            margin: 20px 0; 
+            text-align: center;
+            /* Dùng font monospaced cho số để không bị giật khung hình khi số thay đổi độ rộng */
+            font-family: 'Inter', monospace;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .time-display span.unit {
+            font-size: 18px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .controls-grid { grid-template-columns: 1fr; }
+        }
+
+        .control-card { 
+            background: rgba(15, 23, 42, 0.4); 
+            padding: 20px; 
+            border-radius: 16px; 
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-card h3 { 
+            margin: 0; 
+            font-size: 15px; 
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            font-size: 14px;
+            font-weight: 500;
+            min-width: 60px;
+        }
+
+        input[type="number"] { 
+            flex: 1;
+            padding: 10px 12px; 
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        select {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-input);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        button { 
+            padding: 10px 16px; 
+            cursor: pointer; 
+            background: var(--accent); 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        button:hover { 
+            background: var(--accent-hover); 
+            transform: translateY(-1px);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #loopBtn { background: var(--success); }
+        #loopBtn:hover { filter: brightness(1.1); }
+        
+        #loopBtn.active { background: var(--danger); }
+
+        .status { 
+            font-size: 13px; 
+            color: var(--text-muted); 
+            text-align: center;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .capture-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .frame-preview {
+            display: none;
+            width: 100%;
+            max-height: 280px;
+            object-fit: contain;
+            background: #000;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .capture-actions { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>Player</h2>
+            <div class="file-upload-wrapper">
+                <input type="file" id="videoLoader" accept="video/*">
+            </div>
+        </div>
+
+        <video id="videoPlayer" controls></video>
+
+        <div class="time-display">
+            <span id="timeDisplay">0.00</span><span class="unit">s</span>
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-card">
+                <h3>Tua Video</h3>
+                <div class="input-group">
+                    <label>Giây:</label>
+                    <input type="number" id="seekInput" step="0.01" min="0" placeholder="Ví dụ: 12.50">
+                </div>
+                <button id="seekBtn">Chuyển đến</button>
+            </div>
+
+            <div class="control-card">
+                <h3>Lặp Đoạn (A - B)</h3>
+                <div class="input-group">
+                    <label>Từ (s):</label>
+                    <input type="number" id="loopStart" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <div class="input-group">
+                    <label>Đến (s):</label>
+                    <input type="number" id="loopEnd" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <button id="loopBtn">Bật vòng lặp</button>
+                <div class="status" id="loopStatus">Trạng thái: Đang Tắt</div>
+            </div>
+
+            <div class="control-card full-width">
+                <h3>Trích xuất khung hình</h3>
+                <div class="input-group">
+                    <label>Thời điểm:</label>
+                    <input type="number" id="captureTime" step="0.001" min="0" placeholder="Ví dụ: 12.500">
+                </div>
+                <div class="input-group">
+                    <label>Định dạng:</label>
+                    <select id="captureFormat">
+                        <option value="image/png">PNG</option>
+                        <option value="image/jpeg">JPG</option>
+                    </select>
+                </div>
+                <div class="capture-actions">
+                    <button id="useCurrentTimeBtn">Dùng thời điểm hiện tại</button>
+                    <button id="captureFrameBtn">Trích xuất khung hình</button>
+                </div>
+                <canvas id="captureCanvas" hidden></canvas>
+                <img id="framePreview" class="frame-preview" alt="Khung hình đã trích xuất">
+                <a id="downloadFrameLink" hidden></a>
+                <div class="status" id="captureStatus">Chưa có khung hình nào được trích xuất.</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoLoader = document.getElementById('videoLoader');
+        const videoPlayer = document.getElementById('videoPlayer');
+        const timeDisplay = document.getElementById('timeDisplay');
+
+        const seekInput = document.getElementById('seekInput');
+        const seekBtn = document.getElementById('seekBtn');
+
+        const loopStart = document.getElementById('loopStart');
+        const loopEnd = document.getElementById('loopEnd');
+        const loopBtn = document.getElementById('loopBtn');
+        const loopStatus = document.getElementById('loopStatus');
+        const captureTime = document.getElementById('captureTime');
+        const captureFormat = document.getElementById('captureFormat');
+        const useCurrentTimeBtn = document.getElementById('useCurrentTimeBtn');
+        const captureFrameBtn = document.getElementById('captureFrameBtn');
+        const captureCanvas = document.getElementById('captureCanvas');
+        const framePreview = document.getElementById('framePreview');
+        const downloadFrameLink = document.getElementById('downloadFrameLink');
+        const captureStatus = document.getElementById('captureStatus');
+
+        let isLooping = false;
+        let animationFrameId;
+        let videoFileName = 'frame';
+        let currentFrameUrl = '';
+        let currentVideoUrl = '';
+
+        videoLoader.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+                const fileURL = URL.createObjectURL(file);
+                currentVideoUrl = fileURL;
+                videoPlayer.src = fileURL;
+                videoFileName = file.name.replace(/\.[^/.]+$/, '') || 'frame';
+                captureTime.value = '';
+                clearCapturedFrame();
+                isLooping = false;
+                updateLoopUI();
+            }
+        });
+
+        function updateTime() {
+            timeDisplay.textContent = videoPlayer.currentTime.toFixed(2);
+
+            if (isLooping) {
+                const startVal = parseFloat(loopStart.value) || 0;
+                const endVal = parseFloat(loopEnd.value);
+
+                if (endVal && videoPlayer.currentTime >= endVal) {
+                    videoPlayer.currentTime = startVal;
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(updateTime);
+        }
+
+        videoPlayer.addEventListener('play', () => { updateTime(); });
+
+        videoPlayer.addEventListener('pause', () => {
+            cancelAnimationFrame(animationFrameId);
+            timeDisplay.textContent = videoPlayer.currentTime.toFixed(2);
+        });
+        
+        videoPlayer.addEventListener('seeked', () => {
+            timeDisplay.textContent = videoPlayer.currentTime.toFixed(2);
+        });
+
+        seekBtn.addEventListener('click', () => {
+            const targetTime = parseFloat(seekInput.value);
+            if (!isNaN(targetTime) && targetTime >= 0) {
+                videoPlayer.currentTime = targetTime;
+            }
+        });
+
+        seekInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') seekBtn.click();
+        });
+
+        useCurrentTimeBtn.addEventListener('click', () => {
+            captureTime.value = videoPlayer.currentTime.toFixed(3);
+        });
+
+        captureTime.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') captureFrameBtn.click();
+        });
+
+        function clearCapturedFrame() {
+            if (currentFrameUrl) URL.revokeObjectURL(currentFrameUrl);
+            currentFrameUrl = '';
+            framePreview.removeAttribute('src');
+            framePreview.style.display = 'none';
+            downloadFrameLink.hidden = true;
+            captureStatus.textContent = 'Chưa có khung hình nào được trích xuất.';
+        }
+
+        function waitForSeeked() {
+            return new Promise((resolve, reject) => {
+                const timeoutId = setTimeout(() => {
+                    videoPlayer.removeEventListener('seeked', onSeeked);
+                    reject(new Error('Video mất quá nhiều thời gian để chuyển đến thời điểm đã chọn.'));
+                }, 10000);
+
+                function onSeeked() {
+                    clearTimeout(timeoutId);
+                    resolve();
+                }
+
+                videoPlayer.addEventListener('seeked', onSeeked, { once: true });
+            });
+        }
+
+        function waitForRenderedFrame() {
+            return new Promise((resolve) => {
+                let isResolved = false;
+                const done = () => {
+                    if (isResolved) return;
+                    isResolved = true;
+                    resolve();
+                };
+
+                if ('requestVideoFrameCallback' in videoPlayer) {
+                    videoPlayer.requestVideoFrameCallback(done);
+                    setTimeout(done, 250);
+                    return;
+                }
+
+                requestAnimationFrame(() => requestAnimationFrame(done));
+            });
+        }
+
+        async function seekToExactTime(targetTime) {
+            const clampedTime = Math.min(Math.max(targetTime, 0), videoPlayer.duration);
+            const shouldWaitForSeek = Math.abs(videoPlayer.currentTime - clampedTime) > 0.0005;
+
+            const seekPromise = shouldWaitForSeek ? waitForSeeked() : Promise.resolve();
+            videoPlayer.currentTime = clampedTime;
+            await seekPromise;
+
+            if (shouldWaitForSeek) {
+                await waitForRenderedFrame();
+            } else {
+                await new Promise((resolve) => requestAnimationFrame(resolve));
+            }
+            return clampedTime;
+        }
+
+        function blobFromCanvas(canvas, mimeType, quality = 0.95) {
+            return new Promise((resolve, reject) => {
+                canvas.toBlob((blob) => {
+                    if (blob) resolve(blob);
+                    else reject(new Error('Không thể tạo ảnh từ khung hình này.'));
+                }, mimeType, quality);
+            });
+        }
+
+        captureFrameBtn.addEventListener('click', async () => {
+            if (!videoPlayer.src || !Number.isFinite(videoPlayer.duration)) {
+                alert('Vui lòng chọn video trước khi trích xuất khung hình.');
+                return;
+            }
+
+            const targetTime = parseFloat(captureTime.value);
+            if (isNaN(targetTime) || targetTime < 0 || targetTime > videoPlayer.duration) {
+                alert(`Vui lòng nhập thời điểm từ 0 đến ${videoPlayer.duration.toFixed(3)} giây.`);
+                captureTime.focus();
+                return;
+            }
+
+            const wasPlaying = !videoPlayer.paused;
+            videoPlayer.pause();
+            captureFrameBtn.disabled = true;
+            captureStatus.textContent = 'Đang chuyển đến đúng frame và tạo ảnh...';
+
+            try {
+                const capturedTime = await seekToExactTime(targetTime);
+                const width = videoPlayer.videoWidth;
+                const height = videoPlayer.videoHeight;
+
+                if (!width || !height) {
+                    throw new Error('Không đọc được kích thước video.');
+                }
+
+                captureCanvas.width = width;
+                captureCanvas.height = height;
+                const context = captureCanvas.getContext('2d');
+                context.drawImage(videoPlayer, 0, 0, width, height);
+
+                const mimeType = captureFormat.value;
+                const extension = mimeType === 'image/jpeg' ? 'jpg' : 'png';
+                const blob = await blobFromCanvas(captureCanvas, mimeType);
+
+                if (currentFrameUrl) URL.revokeObjectURL(currentFrameUrl);
+                currentFrameUrl = URL.createObjectURL(blob);
+
+                const safeTime = capturedTime.toFixed(3).replace('.', '-');
+                downloadFrameLink.href = currentFrameUrl;
+                downloadFrameLink.download = `${videoFileName}_${safeTime}s.${extension}`;
+                downloadFrameLink.hidden = false;
+                framePreview.src = currentFrameUrl;
+                framePreview.style.display = 'block';
+                captureStatus.textContent = `Đã trích xuất frame tại ${capturedTime.toFixed(3)}s (${width}x${height}).`;
+                downloadFrameLink.click();
+            } catch (error) {
+                captureStatus.textContent = error.message;
+            } finally {
+                captureFrameBtn.disabled = false;
+                if (wasPlaying) videoPlayer.play().catch(() => {});
+            }
+        });
+
+        function updateLoopUI() {
+            if (isLooping) {
+                loopBtn.textContent = 'Tắt vòng lặp';
+                loopBtn.classList.add('active');
+                loopStatus.textContent = `Đang lặp: ${loopStart.value || 0}s ➔ ${loopEnd.value}s`;
+            } else {
+                loopBtn.textContent = 'Bật vòng lặp';
+                loopBtn.classList.remove('active');
+                loopStatus.textContent = 'Trạng thái: Đang Tắt';
+            }
+        }
+
+        loopBtn.addEventListener('click', () => {
+            const endVal = parseFloat(loopEnd.value);
+            if (!isLooping && (isNaN(endVal) || endVal <= 0)) {
+                alert("Vui lòng nhập thời gian kết thúc (Đến) hợp lệ để lặp.");
+                loopEnd.focus();
+                return;
+            }
+
+            isLooping = !isLooping;
+            updateLoopUI();
+            
+            if (isLooping) {
+                const startVal = parseFloat(loopStart.value) || 0;
+                if (videoPlayer.currentTime < startVal || videoPlayer.currentTime > endVal) {
+                    videoPlayer.currentTime = startVal;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
